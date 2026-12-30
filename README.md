@@ -1,83 +1,80 @@
 # AirLens
 
-把 Android 手机变成 Windows 11 无线摄像头。在同一局域网中，打开手机上的 AirLens，就可以从兼容的电脑应用选择摄像头。
+**English** · [简体中文](README.zh-CN.md)
 
-[下载最新版](https://github.com/jevnia/AirLens/releases/latest) · [预览与诊断](docs/Preview.md) · [测试记录](docs/Latency.md) · [MIT 许可证](LICENSE)
+Use your Android phone as a wireless webcam on Windows 11. Open AirLens on the phone, then select it in your video app. The phone and PC must be on the same local network.
 
-## 工作方式
+[Download the latest release](https://github.com/jevnia/AirLens/releases/latest) · [Preview and diagnostics (中文)](docs/Preview.md) · [Test results (中文)](docs/Latency.md) · [MIT license](LICENSE)
 
-一台电脑绑定一部手机，通过 Media Foundation 提供单个系统摄像头。Windows 自动在 AirLens 后追加本地化的虚拟摄像头后缀。安装包不再注册单独的 DirectShow 设备。无需常驻控制中心、后台发现进程、Docker 或 USB。没有音轨或 RTSP 服务。
+## Quick start
 
-## 安装与卸载
+1. Download `AirLens-<version>.zip` from [GitHub Releases](https://github.com/jevnia/AirLens/releases), or download the Windows installer and Android APK separately. The Windows installer is unsigned. Compare the downloaded files with `SHA256SUMS.txt` on the release page.
+2. On Windows 11 x64, run `AirLens-Setup.exe`. Installation and upgrades require administrator approval. The installer includes the Media Foundation camera, Control Center, direct preview, and uninstaller.
+3. On Android 8.0 or later, install `AirLens.apk`, allow camera access, and keep AirLens open and unlocked for the first connection.
+4. Select **AirLens** in a compatible Windows app and start video. Windows adds a localized virtual camera suffix. Check the computer name and source IP on the phone, then tap **Allow and remember** (允许并记住).
 
-从 [GitHub Releases](https://github.com/jevnia/AirLens/releases) 获取 `AirLens-1.0.0.zip`，也可以分别下载 Windows 安装程序和手机 APK。
+The driver handles discovery, authentication, and reconnection. You can close Control Center and start the camera directly from other apps. No USB cable, Docker container, or separate discovery service is required. AirLens streams video only and supports one independent stream at a time.
 
-- Windows 11 x64 请运行 `AirLens-Setup.exe`。安装器已包含驱动、注册工具、控制中心、直连预览器和卸载程序。Windows 安装包未使用代码签名证书，安装时请先核对来源和发布页上的 SHA-256。
-- 手机安装 `AirLens.apk`。正式版名称统一为 1.0.0，Android 内部版本号递增到 19，便于从早期测试版覆盖更新。
-- 在 Windows「设置 → 应用 → 已安装的应用」搜索 AirLens 并选「卸载」。也可双击 `C:\Program Files\AirLens\AirLens-Uninstall.exe` 或压缩包内的同名程序。请先停止视频并关闭控制中心。若文件仍被系统占用，卸载程序会提示等待下次重启完成清理。
-- 卸载将移除本机摄像头、程序、快捷方式、绑定和电脑身份密钥。重新安装后，手机需要重新确认电脑。手机上的旧记录可在「授权设备」中撤销。Windows 的卸载操作不会卸载手机应用。
-- 请勿直接删除 `SystemCamera.exe`。它负责注册、移除原生虚拟摄像头和按需解除绑定。日常使用无需运行该工具，也无需保持控制中心打开。
+## Pairing and switching phones
 
-## 连接与更换手机
+One Windows camera is bound to one phone. Listing cameras alone does not initiate pairing. An app that starts a preview when you select the camera will request frames and trigger pairing.
 
-1. 在可信的局域网内打开 Android 端 AirLens，首次运行请允许相机访问。首次配对时保持手机解锁、应用在前台。
-2. 在 Windows 11 x64 上双击 AirLens-Setup.exe 安装。系统安装和覆盖升级会请求管理员确认。安装时创建或复用电脑身份，为相机服务设置签名和保存绑定所需权限，保留已有有效配对。旧版升级还需覆盖安装 APK，避免清除应用数据。
-3. 在任意兼容的应用里选 AirLens 并启动视频。单纯枚举摄像头不会发申请。某些应用在选择设备时自动开始预览，预览也会触发首次配对。手机核对电脑名和来源 IP，点一次「允许并记住」。若同时发现多台手机，在目标手机打开「授权设备 → 选择此手机」，60 秒内启动视频。
-4. 手机提示约 44 秒后消失。未确认时请停止取流，再点「选择此手机」并重试。明确拒绝或撤销后，先到「授权设备 → 已拒绝 / 撤销」选择可重新申请的电脑。允许重新申请仍需确认，不能直接恢复授权。
-5. 后续由驱动自动查找绑定设备。IP 改变无需重配。手机离线或证书不同会停止出图。换手机前先停止视频，打开可选的控制中心，在「设备管理」点「解除绑定」并确认，或用普通权限执行 `SystemCamera.exe forget`。原手机离线时请另在手机上撤销授权。手机主动撤销后，电脑下次收到该手机已撤销的响应时清除绑定。重新打开视频即可配对。
-6. 设备在其他桌面应用内不可用时，检查 Windows 摄像头隐私设置和该应用的虚拟摄像头支持。控制中心可从开始菜单搜索 AirLens，或运行 `C:\Program Files\AirLens\AirLens-Control.exe`。首次配对使用系统摄像头，直连预览仅限已配对电脑。
+- **Multiple phones nearby** — On the intended phone, open **Authorized devices → Select this phone** (授权设备 → 选择此手机), then start video within 60 seconds.
+- **Expired prompt** — The prompt closes after about 44 seconds. Stop the stream, select the phone again, and retry. After a rejection or revocation, allow a new request under **授权设备 → 已拒绝 / 撤销** before retrying.
+- **Phone offline** — The driver looks for the bound device even if its IP changes. It will not switch to another phone automatically.
+- **Replace the phone** — Stop video, open **Device management → Unbind** (设备管理 → 解除绑定) in Control Center, or run `SystemCamera.exe forget` from the installation directory. If the old phone is offline, revoke the PC on that phone separately.
+- **No camera in an app** — Check the Windows camera privacy settings, including desktop app access. Some apps filter out virtual cameras. Stop any exclusive preview before trying a second app.
 
-## 后台与息屏
+## Screen-off streaming
 
-已授权的视频连接会自动启动手机相机前台服务。可侧滑返回桌面或锁屏。断开后按需后台模式保留约 90 秒供重连，长时间待机可在手机打开持续后台模式。通知栏可停止服务。部分系统需允许通知并确认 AirLens 单应用电池优化例外。重启或被系统结束后请重新打开 App。手机同时提供一路独立视频。独占客户端可能阻止其他应用预览，请先停止原预览。
+An authorized stream starts a camera foreground service on Android. You can return to the home screen or lock the phone. The on-demand service stays available for about 90 seconds after disconnection. For longer standby, enable continuous background streaming on the phone. Stop it from the notification.
 
-## 横竖屏输出
+Some devices require notification permission or a per-app battery optimization exception. Reopen AirLens if Android ends the process or the phone restarts.
 
-手机选择「自动跟随」后，正常打开控制中心，在未手动指定尺寸且尚未开始预览时，横放默认 1440 × 1080，竖放默认 1080 × 1440。手动角度按画面的实际方向选择默认尺寸。显式启动参数优先。开始预览后，转动手机只改变图像方向，保留应用协商的尺寸和帧率。需要无留边时请按当前方向选择 4∶3 或 3∶4。
+## Video formats and orientation
 
-| 图像方向 | 满幅原比例 | 宽屏规格（居中留边） |
-|---|---|---|
-| 横向 | 1440 × 1080 | 1280 × 720、1920 × 1080、3840 × 2160 |
-| 纵向 | 1080 × 1440、2160 × 2880 | 720 × 1280、1080 × 1920 |
+Media Foundation exposes eight sizes at 15, 24, or 30 fps. Available modes depend on the receiving app, phone, and network.
 
-Media Foundation 提供上述 8 种尺寸，每种 15、24、30 fps。未指定时驱动默认 1440 × 1080，调用方可以选择其他已公布的媒体类型。第三方应用可能只列出部分规格。选择竖屏 1080 × 1920 时，完整的 1080 × 1440 图像上、下各留 240 像素。横放却请求竖屏或竖放却请求横屏时也会等比适配。缩放只用于匹配输出尺寸，不额外裁切。
+| Orientation | Full frame | Widescreen with padding |
+| --- | --- | --- |
+| Landscape | 1440 × 1080 | 1280 × 720, 1920 × 1080, 3840 × 2160 |
+| Portrait | 1080 × 1440, 2160 × 2880 | 720 × 1280, 1080 × 1920 |
 
-可执行 `./build.ps1 -FormatProbe` 编译后台测试工具。在画面有纹理、摄像头空闲时运行 `./build/FormatProbe.exe 0 12 15 18 21` 检查四个竖屏规格的 30 fps 输出。第一个参数 0 为 Media Foundation，2 为直连。测试通过亮度变化估算有效内容边界，不保存影像。
+At 1× zoom, AirLens preserves the full field of view. The phone rotates the image before hardware encoding and pads it to fit the requested format. For example, 1080 × 1920 contains a centered 1080 × 1440 image with 240 pixels above and below. Select a matching 4∶3 or 3∶4 format to avoid padding.
 
-## 画面方向
+New installations default to 0°. Choose **Auto-follow** (自动跟随) to use the phone's orientation sensor, or select 0°, 90°, 180°, or 270°. Rotation during streaming keeps the negotiated size and frame rate. The Windows driver delivers upright NV12 frames. Apps that expose the standard Roll control can also set rotation.
 
-手机或控制中心的「画面方向」可以选择自动跟随、0°、90°、180°、270°。新安装默认 0°，升级保留原选择。手机竖放建议使用自动跟随。手机平放时保持最近的有效角度，靠近方向切换边界时有防抖。前后摄分别按镜头安装方向计算，自动跟随仅在选择时使用方向传感器。
+## Control Center
 
-应用通过 Windows 摄像头接口请求分辨率和帧率。手机在硬件编码前用 GPU 等比旋转整个取景画面，保持视频规格不变，不额外裁剪。默认 1×，横向内容为 4∶3，竖向为 3∶4。显示区域不足时留边。手机预览只隐藏编码留边，保留完整图像。开启数字变焦或使用第三方软件自动取景会改变可见范围。
+Search for AirLens in the Start menu or run `C:\Program Files\AirLens\AirLens-Control.exe`. The default preview uses the Windows system camera. After pairing, use direct preview to compare the phone stream with the driver output. Direct preview occupies the stream exclusively.
 
-Windows 的 Media Foundation 组件通过 KS 暴露 KSPROPERTY_CAMERACONTROL_ROLL。步长 90°，范围 −180° 至 +180°，默认 0°。−90° 对应 270°，±180° 为同一方向并统一读回 +180°。自动模式让手机根据重力选角度，驱动返回当前角度和自动标志。接收端收到的是已转正的 NV12 视频，无需解析重力信息。应用可能不提供 Roll 调节界面。
+| Control | Behavior |
+| --- | --- |
+| Zoom | Integer focal length in millimeters, mapped to the phone's digital zoom range |
+| Focus | Automatic or manual distance in millimeters when the lens supports it |
+| Exposure | An integer n represents 2ⁿ seconds. For example, −7 is 1/128 s |
+| Exposure compensation | Camera2 compensation steps, available during automatic exposure |
+| White balance | Automatic and device-supported lighting presets |
 
-控制中心使用 Avalonia 12 和 .NET 10 Native AOT，按窗口和屏幕缩放比例调整布局。驱动模式和直连模式共用 C++ 视频引擎。1080p30 可选画质优先、均衡或极速。详见 [预览与诊断](docs/Preview.md)。
+The driver queries the active lens for supported ranges and modes. The controls visible in each video app may differ. At 1080p30 you can choose quality, balanced, or low-latency mode. Control Center can reset statistics and export a diagnostic report.
 
-## 标准摄像头参数
+## Network and trust
 
-Media Foundation 通过 IKsControl 提供相机属性，向当前手机查询范围、步长、可用模式和当前值。客户端是否展示某个控制取决于应用自身。
+Pair on a trusted LAN. UDP port 18882 handles discovery. The phone listens on TCP port 18881 for separate TLS 1.2 video and control connections. Video uses H.264 with AirLens framing. Windows does not need an inbound listening port. Do not expose the phone's ports to the internet.
 
-| 参数 | 约定与限制 |
-|---|---|
-| 焦距 | Windows 整数毫米，按手机焦距取整和最大数字变焦计算。后置 4 至 32 mm 表示约 1 至 8 倍，属于数字变焦 |
-| 对焦 | 支持校准距离的后摄可自动或按毫米手动对焦。前置定焦不报告手动能力 |
-| 曝光 | Windows 整数 n 表示 2ⁿ 秒。例如 −7 为 1/128 秒。限制在视频帧周期内。自动模式返回最近一次传感器测量的近似档位 |
-| 曝光补偿 | 独立的 Camera2 补偿档位，仅用于自动曝光，不能用来表示快门时长 |
-| 白平衡 | 手机提供自动与光源预设，控制中心读取可用项。未提供标准开尔文温度范围，因此没有向 Windows 虚报连续色温控制 |
+Windows pins the phone certificate on first use. Android Keystore holds the server key, and Windows CNG holds the non-exportable machine signing key. Pairing authorizes the computer's interactive users and camera service. Each request signs a one-time challenge bound to the source IP, server certificate, and request path. The client renews the stream every 15 seconds. The phone disconnects a stream after 60 seconds without renewal.
 
-## 设备身份和传输
+## Uninstall
 
-- UDP 18882 只做局域网发现。手机 Wi-Fi 接口的 TCP 18881 承载 TLS 1.2，视频和控制使用不同请求与连接。Windows 不开监听端口。视频采用 AirLens 自有二进制帧、H.264 和采集时间戳。方向、关键帧和可选计时信息与每帧关联。
-- 初次配对采用首次信任。手机证书使用 Android Keystore，Windows 首次允许后保存其 SHA-256 指纹。Windows CNG 创建机器级不可导出的 ECDSA P-256 签名密钥。手机逐台保存公钥。配对授予的是这台电脑上的交互用户和相机服务，不区分每个桌面应用。仅在可信网络完成首次配对，首次连接没有独立的证书颁发机构核验。
-- 公开身份与一次性随机挑战不含视频或控制权限。签名绑定服务器证书、随机挑战和请求路径。挑战按实际来源 IP 分配，限时 10 秒并在验证时消费。已批准设备的每个视频和控制请求仍须认证。推流期间客户端每 15 秒签名续期。60 秒未续期会断开该连接，下一次正常认证仍可使用配对记录。网络切换、进程停止和手机重启会清除临时状态。
-- 撤销电脑会关闭相应视频连接，公钥转入拒绝列表以免反复弹窗。卸载 Windows 组件不会替你撤销手机端授权。转让电脑前请先在手机撤销。不要把服务端口映射到公网。
+Stop video and close Control Center. In **Windows Settings → Apps → Installed apps**, find AirLens and select **Uninstall**. You can also run `AirLens-Uninstall.exe` from the install directory or the release ZIP. Keep `SystemCamera.exe` in place until uninstall completes. It manages device registration and removal.
 
-## 工程与测试
+Uninstalling removes the Windows camera, app files, shortcuts, local binding, and machine identity. Windows may defer removal of locked files until restart. The phone app remains installed. Revoke the old PC record on the phone and approve the new identity if you reinstall.
 
-使用 Windows 11 x64、PowerShell 7、JDK 17、Android SDK Platform 35 与 Build Tools 35.0.0、Zig 0.13、.NET Framework 4.8、.NET 10 SDK 和 Visual Studio C++ x64 工具链（含 Windows SDK）。控制中心使用 Avalonia 和 Native AOT。
+## Build from source
 
-设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`，也可以在 Android 相关脚本上指定 `-Sdk`。将 Zig 放入 PATH 或用 `ZIG_EXE` 指定可执行文件。在项目根目录运行：
+Use Windows 11 x64 with PowerShell 7, JDK 17, Android SDK Platform 35 and Build Tools 35.0.0, Zig 0.13, .NET Framework 4.8, .NET 10 SDK, and the Visual Studio x64 C++ toolchain with Windows SDK. Control Center uses Avalonia and Native AOT.
+
+Set `ANDROID_HOME` or `ANDROID_SDK_ROOT`, or supply `-Sdk` to Android-related scripts. Put Zig on PATH or set `ZIG_EXE` to the executable. From the repository root, run the following commands.
 
 ```powershell
 ./android.ps1
@@ -88,21 +85,21 @@ Media Foundation 通过 IKsControl 提供相机属性，向当前手机查询范
 ./release.ps1
 ```
 
-首次构建 Android 时会在本地 `state/` 中创建签名材料，请安全备份，避免提交到版本库。自行签名的 APK 无法覆盖使用其他签名的安装版本。发布脚本校验安装器内嵌文件、版本号和 APK 签名，再生成 ZIP。
+The first local Android build creates signing material in the ignored `state/` directory. Keep an offline backup. A locally signed APK cannot update a release signed with a different key. Use `./android.ps1 -Unsigned` to build without signing.
+
+### Tests
 
 ```powershell
-# 无需手机的测试
+# Offline tests
 ./test-authority.ps1
 ./test-geometry.ps1
+./ci/test-windows.ps1
 ```
 
-`./build.ps1 -Probe` 和 `./test.ps1 -AutoOnly` 用于已配对且空闲时的后台测试。首配验证使用 `./build.ps1 -FirstUse` 和 `./build/FirstUse.exe`，请确认手机空闲，临时身份后缀为 -TEST，结束后删除临时授权。该验证直接运行原生媒体源，绑定只存在进程内。另见 [实测记录](docs/Latency.md)。
+Run the Windows package checks after building the installer. With a paired, idle phone, run `./build.ps1 -Probe` followed by `./test.ps1 -AutoOnly`. To test first use without replacing your saved binding, run `./build.ps1 -FirstUse` and `./build/FirstUse.exe`. Confirm the temporary computer name ending in `-TEST` on the phone. The test uses an in-memory binding and removes its temporary authorization on completion.
 
+## Publishing
 
-## 自动发布
+Push the version commit to `main`, then push a tag such as `v1.0.0` pointing to that commit. Update the Android manifest, Windows resource file, Control Center project and manifest, installer metadata, and driver filename together. Increment Android's `versionCode` for every release.
 
-向 `main` 推送版本提交，再推送指向该提交的 `v主.次.修订` 标签（例如 `v1.0.0`）。准备新版本时，同步更新 Android 清单、Windows 的 `AirLens.rc`、控制中心项目与清单、安装器版本和驱动文件名，并递增 Android 的 `versionCode`。保留历史 DLL 名称以便升级清理。
-
-[Actions 发布流程](.github/workflows/release.yml) 会检查标签与源码是否匹配，运行授权和几何测试，构建两端程序并检查 Windows 组件。只有 `release` 环境中的签名步骤接收三个环境密钥 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD` 和 `ANDROID_KEY_ALIAS`。发布证书指纹不匹配会停止发布。私钥应另行离线备份。
-
-上传前会校验安装器资源、ZIP 内各个文件和 APK 签名。未完成的草稿可通过重新运行对应标签的工作流继续发布。已公开的版本会跳过上传。
+The [release workflow](.github/workflows/release.yml) checks tag ancestry and versions, tests the source, builds unsigned packages, and signs the APK in the restricted `release` environment. The signing step needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. It verifies the release certificate before uploading. A rerun can finish an incomplete draft and skips an already published release.

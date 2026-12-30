@@ -30,7 +30,7 @@ $tools=Join-Path $Sdk 'build-tools\35.0.0'
 if($LASTEXITCODE){throw 'APK signature check failed'}
 $apk=& "$tools\aapt.exe" dump badging AirLens.apk
 if($LASTEXITCODE -or $apk[0] -notlike "*name='com.local.airlens' versionCode='$code' versionName='$version'*"){throw 'APK version mismatch'}
-$files=@('AirLens.apk',$setup,'build\AirLens-Uninstall.exe','LICENSE','README.md','docs/Preview.md','docs/Latency.md')
+$files=@('AirLens.apk',$setup,'build\AirLens-Uninstall.exe','LICENSE','README.md','README.zh-CN.md','docs/Preview.md','docs/Latency.md')
 $out="AirLens-$version.zip"
 $target=[IO.File]::Open((Join-Path $PWD $out),[IO.FileMode]::Create)
 try{
