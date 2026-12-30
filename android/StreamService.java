@@ -18,7 +18,7 @@ public final class StreamService extends Service {
         }
         try{
             NotificationManager nm=getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"无线摄像头",NotificationManager.IMPORTANCE_LOW));
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL,app.tr(R.string.channel),NotificationManager.IMPORTANCE_LOW));
             if(!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)
                 throw new IllegalStateException("Notifications disabled");
             int immutable=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
@@ -26,15 +26,15 @@ public final class StreamService extends Service {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),immutable);
             PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,StreamService.class).setAction("stop"),immutable);
             Notification.Builder n=new Notification.Builder(this,CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle("AirLens · 后台推流已开启")
-                .setContentText("允许指定电脑调用相机，点此返回").setContentIntent(open)
+                .setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle(app.tr(R.string.service_title))
+                .setContentText(app.tr(R.string.service_body)).setContentIntent(open)
                 .setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_SERVICE)
-                .addAction(new Notification.Action.Builder(null,"停止",stop).build());
+                .addAction(new Notification.Action.Builder(null,app.tr(R.string.stop),stop).build());
             if(Build.VERSION.SDK_INT>=31)n.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
             startForeground(ID,n.build());
-            app.requestStreamPower();
+            if(!"language".equals(intent.getAction()))app.requestStreamPower();
         }catch(RuntimeException e){
-            android.widget.Toast.makeText(this,"请允许相机及通知后再开启",android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this,app.tr(R.string.notification_error),android.widget.Toast.LENGTH_LONG).show();
             finishSession();
         }
         return START_NOT_STICKY;

@@ -2,16 +2,16 @@ param([switch]$Unsigned,[string]$Sdk=($env:ANDROID_HOME ?? $env:ANDROID_SDK_ROOT
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location $PSScriptRoot
-foreach ($folder in 'state','build/v3-classes','build/v3-dex') {
+foreach ($folder in 'state','build/v3-gen','build/v3-classes','build/v3-dex') {
   New-Item -ItemType Directory -Path $folder -Force | Out-Null
 }
 $env:JAVA_HOME = Split-Path (Split-Path (Get-Command javac).Source)
 $tools = Join-Path $Sdk 'build-tools\35.0.0'
 $jar = Join-Path $Sdk 'platforms\android-35\android.jar'
 & "$tools\aapt2.exe" compile --dir android/res -o build/icons.zip
-& "$tools\aapt2.exe" link build/icons.zip -o build/base.apk -I $jar --manifest android/AndroidManifest.xml
+& "$tools\aapt2.exe" link build/icons.zip --java build/v3-gen -o build/base.apk -I $jar --manifest android/AndroidManifest.xml
 $sources = Get-ChildItem android -Filter *.java | Select-Object -ExpandProperty FullName
-javac -encoding UTF-8 --release 8 -classpath $jar -d build/v3-classes $sources
+javac -encoding UTF-8 --release 8 -classpath $jar -d build/v3-classes build/v3-gen/com/local/airlens/R.java $sources
 $classes = Get-ChildItem build/v3-classes -Recurse -Filter *.class | Select-Object -ExpandProperty FullName
 & "$tools\d8.bat" --lib $jar --min-api 26 --output build/v3-dex $classes
 jar uf build/base.apk -C build/v3-dex classes.dex

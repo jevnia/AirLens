@@ -17,7 +17,41 @@ import java.io.*;
 
 public class MainActivity extends Activity implements TextureView.SurfaceTextureListener {
     TextureView preview;
-    TextView status,info,badge;
+    TextView status,info,badge,backgroundHint;
+    Button languageButton,compensation,devices;
+    private volatile android.content.Context localized;
+    private int language;
+    private static final String[] languages={"","en","zh-CN"};
+    String tr(int id,Object... args){return localized.getString(id,args);}
+    private void configureLanguage(){
+        language=getPreferences(0).getInt("uiLanguage",0);
+        if(language<0||language>=languages.length)language=0;
+        android.content.res.Configuration config=new android.content.res.Configuration(getResources().getConfiguration());
+        if(language!=0)config.setLocale(Locale.forLanguageTag(languages[language]));
+        config.setLayoutDirection(Locale.ENGLISH);
+        localized=createConfigurationContext(config);
+    }
+    private void updateLanguage(){
+        configureLanguage();
+        languageButton.setText(languageLabel());
+        focus.setText(tr(R.string.focus));
+        compensation.setText(tr(R.string.ev));
+        devices.setText(tr(R.string.devices));
+        backgroundHint.setText(tr(R.string.background_hint));
+        refresh();
+        if(!permitted())status.setText(tr(R.string.need_camera));
+        else if(server==null)status.setText(tr(R.string.need_wifi));
+        if(background&&running)startService(new android.content.Intent(this,StreamService.class).setAction("language"));
+    }
+    private String languageLabel(){return language==0?tr(R.string.language):language==1?"EN":"中文";}
+    private void chooseLanguage(){
+        new AlertDialog.Builder(this).setTitle(tr(R.string.language))
+            .setSingleChoiceItems(new String[]{tr(R.string.automatic_language),"English","简体中文"},language,(dialog,index)->{
+                dialog.dismiss();
+                getPreferences(0).edit().putInt("uiLanguage",index).apply();
+                updateLanguage();
+            }).show();
+    }
     Button lens,focus,speed,sleep,rotate;
     LinearLayout root;
     ScrollView controls;
@@ -71,6 +105,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        configureLanguage();
         if(Build.VERSION.SDK_INT>=33){
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::leaveCameraScreen);
@@ -101,36 +136,39 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
         header.addView(logo,dp(32),dp(32));
         TextView brand=label(header,"AirLens",20,0xfff7fbff);brand.setTypeface(Typeface.DEFAULT_BOLD);
         brand.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        badge=label(header,"启动中",12,0xff70e1cc);
+        languageButton=button(header,languageLabel(),v->chooseLanguage());
+        languageButton.setLayoutParams(new LinearLayout.LayoutParams(-2,dp(44)));
+        languageButton.setMinWidth(dp(56));languageButton.setTextSize(12);
+        badge=label(header,tr(R.string.launch),12,0xff70e1cc);
         badge.setPadding(dp(10),dp(5),dp(10),dp(5));badge.setBackground(shape(0xff153b3e,16));
-        status=label(box,"正在启动…",14,0xffe8f1fa);
+        status=label(box,tr(R.string.launch_detail),14,0xffe8f1fa);
         info=label(box,"",12,0xffa0b7c8);info.setTextIsSelectable(true);
         LinearLayout first=row(box),second=row(box),third=row(box);
-        lens=button(first,"切换镜头",v->io.post(()->change(!front)));
-        rotate=button(first,"画面方向",v->chooseDirection());
-        focus=button(second,"自动对焦",v->io.post(()->{settings.focusMM=0;apply(true);}));
-        button(second,"曝光补偿",v->slider());
-        speed=button(third,"画质模式",v->chooseMode());
-        button(third,"授权设备",v->{if(server!=null)server.auth.manage();});
-        sleep=button(row(box),"后台推流 · 按需开启",v->{
+        lens=button(first,tr(R.string.switch_camera),v->io.post(()->change(!front)));
+        rotate=button(first,tr(R.string.orientation),v->chooseDirection());
+        focus=button(second,tr(R.string.focus),v->io.post(()->{settings.focusMM=0;apply(true);}));
+        compensation=button(second,tr(R.string.ev),v->slider());
+        speed=button(third,tr(R.string.quality),v->chooseMode());
+        devices=button(third,tr(R.string.devices),v->{if(server!=null)server.auth.manage();});
+        sleep=button(row(box),tr(R.string.background_ondemand),v->{
             if(!background){toggleBackground();return;}
-            new AlertDialog.Builder(this).setTitle("关闭后台推流？")
-                .setMessage("关闭后，离开 AirLens 或锁屏将中断电脑画面。")
-                .setNegativeButton("保持开启",null).setPositiveButton("关闭", (d,i)->disableBackground()).show();
+            new AlertDialog.Builder(this).setTitle(tr(R.string.disable_title))
+                .setMessage(tr(R.string.disable_message))
+                .setNegativeButton(tr(R.string.keep_enabled),null).setPositiveButton(tr(R.string.disable), (d,i)->disableBackground()).show();
         });
         sleep.setTextColor(0xff72efda);
         sleep.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x405ce2cc),shape(0xff16413e,12),null));
-        label(box,"连接后可返回桌面或锁屏，通知中可停止。",12,0xff95adbd);
+        backgroundHint=label(box,tr(R.string.background_hint),12,0xff95adbd);
         setContentView(root);
         thread=new HandlerThread("AirLens",android.os.Process.THREAD_PRIORITY_DISPLAY);thread.start();io=new Handler(thread.getLooper());
         getSystemService(android.net.ConnectivityManager.class).registerNetworkCallback(
             new android.net.NetworkRequest.Builder().addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build(),network);
         if(!permitted())requestPermissions(new String[]{Manifest.permission.CAMERA},1);
     }
-    static final String[] modes={"画质优先","均衡","极速"};
+    static final int[] modes={R.string.best,R.string.balanced,R.string.fast};
     void chooseMode(){
         new AlertDialog.Builder(this).setTitle("1080p · 30 fps").setSingleChoiceItems(
-            new String[]{"画质优先   6.5 Mbps","均衡   低延迟、系统自动曝光","极速   短曝光、暗处噪点较多"},preference,(dialog,index)->{
+            new String[]{tr(R.string.best_hint),tr(R.string.balanced_hint),tr(R.string.fast_hint)},preference,(dialog,index)->{
                 dialog.dismiss();preference=index;getPreferences(0).edit().putInt("latency",index).apply();
                 io.post(()->{
                     Server.Feed f=feed;
@@ -217,7 +255,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
                 if(touch)io.post(()->{ev=n-12;apply(false);});
             }
         });
-        new AlertDialog.Builder(this).setTitle("曝光补偿").setView(b).setPositiveButton("完成",null).show();
+        new AlertDialog.Builder(this).setTitle(tr(R.string.ev)).setView(b).setPositiveButton(tr(R.string.done),null).show();
     }
     boolean permitted(){return checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;}
     private final android.net.ConnectivityManager.NetworkCallback network=new android.net.ConnectivityManager.NetworkCallback(){
@@ -257,7 +295,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
             startActivityForResult(request,REQUEST_POWER);
         }catch(android.content.ActivityNotFoundException|SecurityException e){
             powerPending=false;
-            Toast.makeText(this,"系统未提供单应用授权，锁屏后推流可能中断",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,tr(R.string.power_unavailable),Toast.LENGTH_LONG).show();
         }
     }
     @Override protected void onActivityResult(int code,int result,android.content.Intent data){
@@ -268,7 +306,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
         main.postDelayed(()->{
             if(!background||isDestroyed())return;
             restricted=!powerAllowed();refresh();
-            if(restricted)Toast.makeText(this,"省电限制可能导致断流。重新开启息屏推流可再次申请。",Toast.LENGTH_LONG).show();
+            if(restricted)Toast.makeText(this,tr(R.string.power_restricted),Toast.LENGTH_LONG).show();
         },500);
     }
     // Only an authorized stream triggers automatic standby. Keep it alive
@@ -300,7 +338,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     void beginBackground(boolean automatic){
         if(background||isDestroyed())return;
         if(!running||!permitted()||server==null){
-            Toast.makeText(this,"请先连接 Wi-Fi 并允许使用相机",Toast.LENGTH_SHORT).show();return;
+            Toast.makeText(this,tr(R.string.need_wifi_camera),Toast.LENGTH_SHORT).show();return;
         }
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
             permissionAuto=automatic;
@@ -313,7 +351,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
             startForegroundService(new android.content.Intent(this,StreamService.class));
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             refresh();
-        }catch(RuntimeException e){endBackground();Toast.makeText(this,"请在前台开启息屏推流",Toast.LENGTH_SHORT).show();}
+        }catch(RuntimeException e){endBackground();Toast.makeText(this,tr(R.string.start_foreground),Toast.LENGTH_SHORT).show();}
     }
     void endBackground(){
         main.removeCallbacks(idleStop);
@@ -331,7 +369,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
             if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){
                 if(running)beginBackground(permissionAuto);else allowPending=true;
             }
-            else {autoSuppressed=true;Toast.makeText(this,"开启通知后才能使用息屏推流",Toast.LENGTH_LONG).show();}
+            else {autoSuppressed=true;Toast.makeText(this,tr(R.string.need_notification),Toast.LENGTH_LONG).show();}
         }else start();
     }
     @Override protected void onResume(){
@@ -347,7 +385,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
         Server owner=server;
         if(!background&&owner!=null&&owner.active!=null&&!autoSuppressed)beginBackground(true);
         if(background){
-            if(!moveTaskToBack(true))Toast.makeText(this,"请按主页键收起摄像头",Toast.LENGTH_SHORT).show();
+            if(!moveTaskToBack(true))Toast.makeText(this,tr(R.string.press_home),Toast.LENGTH_SHORT).show();
             return;
         }
         finish();
@@ -357,6 +395,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     @Override public void onConfigurationChanged(android.content.res.Configuration config){
         super.onConfigurationChanged(config);
         arrange(config);
+        if(language==0)updateLanguage();
         preview.post(()->{if(visible()&&preview.getWidth()>0&&preview.getHeight()>0)fit();});
     }
     @Override protected void onPause(){running=false;listen();hidePreview();super.onPause();}
@@ -428,8 +467,8 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
         controls.setLayoutParams(vertical?new LinearLayout.LayoutParams(-1,dp(Math.min(334,config.screenHeightDp*43/100))):new LinearLayout.LayoutParams(dp(Math.min(286,config.screenWidthDp*40/100)),-1));
     }
     void chooseDirection(){
-        new AlertDialog.Builder(this).setTitle("画面方向").setSingleChoiceItems(
-            new String[]{"自动跟随","0° · 原方向","90° · 向右","180° · 倒转","270° · 向左"},
+        new AlertDialog.Builder(this).setTitle(tr(R.string.orientation)).setSingleChoiceItems(
+            new String[]{tr(R.string.follow),tr(R.string.original),tr(R.string.right),tr(R.string.inverted),tr(R.string.left)},
             rotationMode<0?0:1+rotationMode/90,(dialog,index)->{
                 dialog.dismiss();
                 io.post(()->setDirection((index-1)*90));
@@ -485,10 +524,10 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     void start(){
         if(!visible()&&!background)return;
         if(server!=null){io.post(this::showPreview);return;}
-        if(!permitted()){status.setText("需要允许使用相机");return;}
+        if(!permitted()){status.setText(tr(R.string.need_camera));return;}
         try{
             InetAddress address=wifiAddress();
-            if(address==null)throw new IOException("请连接 Wi-Fi");
+            if(address==null)throw new IOException(tr(R.string.need_wifi));
             host=address.getHostAddress();
             server=new Server(this,address);
             io.post(()->open(null));
@@ -500,16 +539,16 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     }
     void refresh(){runOnUiThread(()->{
         Server.Feed f=feed;
-        badge.setText(message.length()>0?"连接中":f==null?"待机":"●  推流中");
-        status.setText(message.length()>0?message:f==null?"等待已授权电脑连接":f.w+" × "+f.h+"    "+f.rate);
+        badge.setText(message.length()>0?tr(R.string.connecting):f==null?tr(R.string.idle):tr(R.string.streaming));
+        status.setText(message.length()>0?message:f==null?tr(R.string.waiting):f.w+" × "+f.h+"    "+f.rate);
         info.setText(host+"   ·   "+(FullFrame.portrait(angle)?"3∶4":"4∶3")+"   ·   "+(caps==null?100:settings.percent())+"%   ·   "+angle+"°");
 
-        sleep.setText(!background?(autoSuppressed?"后台推流 · 已关闭":"后台推流 · 按需开启"):
-            restricted?"后台推流 · 省电受限":automaticService?"后台推流 · 自动运行":"后台推流 · 持续待机");
-        speed.setText(modes[preference]);
+        sleep.setText(!background?(autoSuppressed?tr(R.string.background_off):tr(R.string.background_ondemand)):
+            restricted?tr(R.string.background_limited):automaticService?tr(R.string.background_auto):tr(R.string.background_on));
+        speed.setText(tr(modes[preference]));
         speed.setEnabled(f==null||f.profileAvailable());
-        lens.setText(front?"切换至后置":"切换至前置");
-        rotate.setText(rotationMode<0?"自动跟随":"方向 "+angle+"°");
+        lens.setText(front?tr(R.string.to_rear):tr(R.string.to_front));
+        rotate.setText(rotationMode<0?tr(R.string.follow):tr(R.string.angle,angle));
     });}
     void release(){
         epoch++;
@@ -523,7 +562,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
     }
     void failure(int gen,Exception ex){
         if(epoch!=gen)return;
-        Log.e("AirLens","Camera",ex);message="启动失败 · "+ex.getMessage();
+        Log.e("AirLens","Camera",ex);message=tr(R.string.failed,"NO_4_3".equals(ex.getMessage())?tr(R.string.no_ratio):ex.getMessage());
         Server.Feed f=feed;
         if(f!=null&&f.fast()&&!f.fallback){
             f.fallback=true;open(f);return;
@@ -540,7 +579,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
         release();feed=f;
         if(!active()){message="";return;}
         final int gen=epoch;
-        message="正在打开"+(front?"前置":"后置")+"镜头…";refresh();
+        message=tr(front?R.string.opening_front:R.string.opening_rear);refresh();
         try{
             CameraManager mgr=getSystemService(CameraManager.class);
             String id=null;
@@ -548,7 +587,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
                 caps=mgr.getCameraCharacteristics(key);
                 if(caps.get(CameraCharacteristics.LENS_FACING)==(front?0:1)){id=key;break;}
             }
-            if(id==null)throw new IOException("找不到镜头");
+            if(id==null)throw new IOException(tr(R.string.lens_missing));
             updateDirection();
             if(f!=null){
                 f.mode=f.fast()?preference:0;
@@ -563,7 +602,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
                 if(st!=null){st.setDefaultBufferSize(1280,960);view=new Surface(st);}
             }
             mgr.openCamera(id,new CameraDevice.StateCallback(){
-                public void onDisconnected(CameraDevice d){d.close();failure(gen,new IOException("连接中断"));}
+                public void onDisconnected(CameraDevice d){d.close();failure(gen,new IOException(tr(R.string.disconnected)));}
                 public void onError(CameraDevice d,int err){d.close();failure(gen,new IOException("camera "+err));}
                 public void onOpened(CameraDevice d){
                     if(gen!=epoch||!active()){d.close();return;}
@@ -585,7 +624,7 @@ public class MainActivity extends Activity implements TextureView.SurfaceTexture
                         req.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,0);
                         if(f!=null){encoder(f,gen);targets.add(input);req.addTarget(input);}
                         d.createCaptureSession(targets,new CameraCaptureSession.StateCallback(){
-                            public void onConfigureFailed(CameraCaptureSession s){failure(gen,new IOException("不支持此规格"));}
+                            public void onConfigureFailed(CameraCaptureSession s){failure(gen,new IOException(tr(R.string.unsupported)));}
                             public void onConfigured(CameraCaptureSession s){
                                 if(gen!=epoch||!active()){s.close();return;}
                                 session=s;message="";apply(false);refresh();

@@ -3,12 +3,20 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      recover_first_release:
+        description: Build the original v1.0.0 commit from the v1.0.1 release workflow
+        type: boolean
+        default: false
+
+env:
+  RELEASE_TAG: ${{ inputs.recover_first_release && 'v1.0.0' || github.ref_name }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-refs/tags/${{ inputs.recover_first_release && 'v1.0.0' || github.ref_name }}
   cancel-in-progress: false
 
 defaults:
@@ -18,7 +26,7 @@ defaults:
 jobs:
   build:
     if: github.ref_type == 'tag' && github.repository == 'jevnia/AirLens'
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -27,8 +35,13 @@ jobs:
           fetch-depth: 0
       - name: Check tag, ancestry and versions
         run: |
-          $tag=$env:GITHUB_REF_NAME
+          $tag=$env:RELEASE_TAG
           if($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$'){throw 'Expected vMAJOR.MINOR.PATCH'}
+          if($tag -cne $env:GITHUB_REF_NAME){
+            if($env:GITHUB_REF_NAME -cne 'v1.0.1' -or $tag -cne 'v1.0.0'){throw 'Unexpected recovery request'}
+            git checkout --detach refs/tags/v1.0.0
+            if((git rev-parse HEAD) -cne 'b6675041e80b6c86d8634b46132a42c2d3dc8511'){throw 'Unexpected recovery commit'}
+          }elseif((git rev-parse HEAD) -cne $env:GITHUB_SHA){throw 'Unexpected source commit'}
           git merge-base --is-ancestor HEAD origin/main
           if($LASTEXITCODE){throw 'Only commits on main may be released'}
           $phone=([xml](Get-Content -Raw android/AndroidManifest.xml)).manifest.versionName
@@ -51,6 +64,7 @@ jobs:
         run: |
           ./test-authority.ps1
           ./test-geometry.ps1
+          if($env:RELEASE_TAG -ne 'v1.0.0'){./ci/test-languages.ps1}
       - name: Build Android without signing
         run: ./android.ps1 -Unsigned
       - name: Build the camera, test programs and Native AOT control center
@@ -84,7 +98,7 @@ jobs:
 
   publish:
     needs: build
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 15
     environment: release
     permissions:
@@ -93,13 +107,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select verified release sources
+        run: |
+          if($env:RELEASE_TAG -cne $env:GITHUB_REF_NAME){
+            # Reuse only this workflow's packaging checks. The applications,
+            # signer, release notes and archive contents come from the old tag.
+            git checkout --detach refs/tags/v1.0.0
+            if((git rev-parse HEAD) -cne 'b6675041e80b6c86d8634b46132a42c2d3dc8511'){throw 'Unexpected recovery commit'}
+            git restore --source=$env:GITHUB_SHA -- release.ps1
+            if($LASTEXITCODE){throw 'Missing packaging checks'}
+          }elseif((git rev-parse HEAD) -cne $env:GITHUB_SHA){throw 'Unexpected source commit'}
       - name: Check for an existing release
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag=$env:GITHUB_REF_NAME
+          $tag=$env:RELEASE_TAG
           $existing=gh release list --limit 1000 --json tagName,isDraft | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object tagName -CEQ $tag
           if($existing -and !$existing.isDraft){
             'Published release already exists. No files will be changed.'
@@ -135,7 +160,7 @@ jobs:
           DRAFT_EXISTS: ${{ steps.check.outputs.draft }}
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag=$env:GITHUB_REF_NAME
+          $tag=$env:RELEASE_TAG
           $version=$tag.Substring(1)
           $head=gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha
           if($head -ne (git rev-parse HEAD)){throw 'Tag changed during build'}
@@ -145,5 +170,9 @@ jobs:
           }
           if((gh release view $tag --json isDraft --jq .isDraft) -ne 'true'){throw 'Refusing to replace published assets'}
           gh release upload $tag @assets --clobber
-          gh release edit $tag --draft=false
+          if($tag -cne $env:GITHUB_REF_NAME){
+            gh release edit $tag --draft=false --latest=false
+          }else{
+            gh release edit $tag --draft=false
+          }
           gh release view $tag --json url --jq .url >> $env:GITHUB_STEP_SUMMARY

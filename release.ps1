@@ -6,7 +6,13 @@ $manifest=([xml](Get-Content -Raw android/AndroidManifest.xml)).manifest
 $version=$manifest.versionName
 $code=$manifest.versionCode
 if($version -notmatch '^\d+\.\d+\.\d+$' -or $code -notmatch '^[1-9]\d*$'){throw 'Invalid application version'}
-if($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_REF -cne "refs/tags/v$version"){throw 'Release tag mismatch'}
+if($env:GITHUB_ACTIONS -eq 'true'){
+    if($env:RELEASE_TAG -cne "v$version"){throw 'Release tag mismatch'}
+    if($env:GITHUB_REF -cne "refs/tags/v$version" -and !(
+        $env:GITHUB_REF -ceq 'refs/tags/v1.0.1' -and $version -ceq '1.0.0' -and
+        (git rev-parse HEAD) -ceq 'b6675041e80b6c86d8634b46132a42c2d3dc8511'
+    )){throw 'Workflow tag mismatch'}
+}
 $setup='build\AirLens-Setup.exe'
 $payload=@('build\AirLens-Uninstall.exe','build\AirLensMF.dll','build\AirLens-Engine.dll',
     'build\SystemCamera.exe','build\AirLens-Control.exe','build\preview\AirLens-Preview.exe',
@@ -31,6 +37,7 @@ if($LASTEXITCODE){throw 'APK signature check failed'}
 $apk=& "$tools\aapt.exe" dump badging AirLens.apk
 if($LASTEXITCODE -or $apk[0] -notlike "*name='com.local.airlens' versionCode='$code' versionName='$version'*"){throw 'APK version mismatch'}
 $files=@('AirLens.apk',$setup,'build\AirLens-Uninstall.exe','LICENSE','README.md','README.zh-CN.md','docs/Preview.md','docs/Latency.md')
+if($version -eq '1.0.0'){$files=$files -ne 'README.zh-CN.md'}
 $out="AirLens-$version.zip"
 $target=[IO.File]::Open((Join-Path $PWD $out),[IO.FileMode]::Create)
 try{

@@ -10,12 +10,18 @@
 
 一台电脑绑定一部手机，通过 Media Foundation 提供单个系统摄像头。Windows 自动在 AirLens 后追加本地化的虚拟摄像头后缀。安装包不再注册单独的 DirectShow 设备。无需常驻控制中心、后台发现进程、Docker 或 USB。没有音轨或 RTSP 服务。
 
+## 界面语言
+
+手机和 Windows 控制中心默认跟随各自的系统语言。中文系统使用简体中文，其他系统使用英文。两端都可以在顶部切换 English 或简体中文，也可以恢复跟随系统。切换语言后无需重新配对。
+
+Windows 安装器、卸载器和独立预览器启动时会读取控制中心保存的语言偏好。
+
 ## 安装与卸载
 
 从 [GitHub Releases](https://github.com/jevnia/AirLens/releases) 获取最新的 `AirLens-<版本号>.zip`，也可以分别下载 Windows 安装程序和手机 APK。
 
 - Windows 11 x64 请运行 `AirLens-Setup.exe`。安装器已包含驱动、注册工具、控制中心、直连预览器和卸载程序。Windows 安装包未使用代码签名证书，安装时请先核对来源和发布页上的 SHA-256。
-- 手机安装 `AirLens.apk`。1.0.0 的 Android 内部版本号为 19，支持从使用相同签名的早期测试版覆盖更新。
+- 手机安装 `AirLens.apk`。1.0.1 的 Android 内部版本号为 20，支持从使用相同签名的早期测试版覆盖更新。
 - 在 Windows「设置 → 应用 → 已安装的应用」搜索 AirLens 并选「卸载」。也可双击 `C:\Program Files\AirLens\AirLens-Uninstall.exe` 或压缩包内的同名程序。请先停止视频并关闭控制中心。若文件仍被系统占用，卸载程序会提示等待下次重启完成清理。
 - 卸载将移除本机摄像头、程序、快捷方式、绑定和电脑身份密钥。重新安装后，手机需要重新确认电脑。手机上的旧记录可在「授权设备」中撤销。Windows 的卸载操作不会卸载手机应用。
 - 请勿直接删除 `SystemCamera.exe`。它负责注册、移除原生虚拟摄像头和按需解除绑定。日常使用无需运行该工具，也无需保持控制中心打开。

@@ -54,7 +54,7 @@ final class FullFrame {
             if(best==null || (best.getHeight()<height ? h>best.getHeight()
                 : h>=height&&h<best.getHeight()))best=s;
         }
-        if(best==null)throw new IllegalStateException("镜头不支持 4∶3");
+        if(best==null)throw new IllegalStateException("NO_4_3");
         return best;
     }
     // SurfaceTexture includes the camera's display orientation and possibly a

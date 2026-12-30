@@ -133,15 +133,15 @@ final class Authority {
             synchronized(this){
                 if(closed||!app.visible()){waiting=false;return;}
             }
-            AlertDialog prompt=new AlertDialog.Builder(app).setTitle("允许这台电脑使用相机？")
-                .setMessage(name+"\n来源 IP  "+ip+"\n公钥标识  "+pub.substring(0,12)+"\n\n允许后，这台电脑的应用可在 AirLens 运行时访问视频和控制镜头。请核对电脑信息。")
-                .setPositiveButton("允许并记住",(d,w)->{
+            AlertDialog prompt=new AlertDialog.Builder(app).setTitle(app.tr(R.string.pair_title))
+                .setMessage(app.tr(R.string.pair_text,name,ip,pub.substring(0,12)))
+                .setPositiveButton(app.tr(R.string.allow),(d,w)->{
                     synchronized(this){
                         if(!closed&&app.visible()&&!blocked.contains(pub)&&records.edit().putString(pub,name+" · "+ip).commit())
                             nextPrompt=SystemClock.elapsedRealtime()+8000;
                     }
                 })
-                .setNegativeButton("拒绝",(d,w)->{
+                .setNegativeButton(app.tr(R.string.deny),(d,w)->{
                     if(blocked.getAll().size()<64)blocked.edit().putString(pub,name+" · "+ip).commit();
                 }).setOnDismissListener(d->{synchronized(this){waiting=false;}}).show();
             app.getWindow().getDecorView().postDelayed(()->{if(prompt.isShowing())prompt.dismiss();},44000);
@@ -187,24 +187,24 @@ final class Authority {
             String key=ids.get(i);
             labels[i]=records.getString(key,"")+"\n"+key.substring(0,12);
         }
-        AlertDialog.Builder b=new AlertDialog.Builder(app).setTitle("已授权电脑");
-        b.setNeutralButton("选择此手机",(d,w)->{
+        AlertDialog.Builder b=new AlertDialog.Builder(app).setTitle(app.tr(R.string.authorized));
+        b.setNeutralButton(app.tr(R.string.select_phone),(d,w)->{
             if(app.server!=null)app.server.discovery.select();
             synchronized(this){nextPrompt=0;}
-            android.widget.Toast.makeText(app,"已选中此手机，请在 60 秒内打开电脑摄像头。",android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(app,app.tr(R.string.selected),android.widget.Toast.LENGTH_LONG).show();
         });
-        if(!blocked.getAll().isEmpty())b.setPositiveButton("已拒绝 / 撤销",(d,w)->{
+        if(!blocked.getAll().isEmpty())b.setPositiveButton(app.tr(R.string.blocked),(d,w)->{
             ArrayList<String> keys=new ArrayList<>(blocked.getAll().keySet());
             String[] list=new String[keys.size()];
             for(int i=0;i<list.length;i++)list[i]=blocked.getString(keys.get(i),"")+" · "+keys.get(i).substring(0,8);
-            new AlertDialog.Builder(app).setTitle("选择可重新申请的电脑").setItems(list,(dialog,i)->{
+            new AlertDialog.Builder(app).setTitle(app.tr(R.string.retry)).setItems(list,(dialog,i)->{
                 blocked.edit().remove(keys.get(i)).commit();
                 synchronized(this){nextPrompt=0;}
-            }).setNegativeButton("取消",null).show();
+            }).setNegativeButton(app.tr(R.string.cancel),null).show();
         });
-        if(ids.isEmpty())b.setMessage("在电脑应用中选择 AirLens，首次连接请核对电脑名和 IP。附近有多台手机时，可点「选择此手机」。");
-        else b.setItems(labels,(dialog,i)->new AlertDialog.Builder(app).setTitle("撤销授权并断开？")
-            .setMessage(labels[i]).setPositiveButton("撤销",(d,w)->revoke(ids.get(i))).setNegativeButton("取消",null).show());
-        b.setNegativeButton("关闭",null).show();
+        if(ids.isEmpty())b.setMessage(app.tr(R.string.pair_help));
+        else b.setItems(labels,(dialog,i)->new AlertDialog.Builder(app).setTitle(app.tr(R.string.revoke_title))
+            .setMessage(labels[i]).setPositiveButton(app.tr(R.string.revoke),(d,w)->revoke(ids.get(i))).setNegativeButton(app.tr(R.string.cancel),null).show());
+        b.setNegativeButton(app.tr(R.string.close),null).show();
     }
 }

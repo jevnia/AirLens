@@ -9,15 +9,16 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("AirLens")]
 [assembly: AssemblyCompany("AirLens")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 #if UNINSTALLER
 [assembly: AssemblyTitle("AirLens Uninstaller")]
 #else
 [assembly: AssemblyTitle("AirLens Setup")]
 #endif
 class Setup {
+    static string L10n(string chinese,string english){return AirLens.UiLanguage.Chinese?chinese:english;}
     const string mf="{BBACC781-9F24-4B2D-85E7-465723D77264}", ds="{FD711A34-769B-451C-ACE9-31A1626E4599}";
     const string classes=@"SOFTWARE\Classes\CLSID\";
     const string category=classes+@"{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance\"+ds;
@@ -25,10 +26,10 @@ class Setup {
     static string PathFor(string file){return Path.Combine(folder,file);}
     static readonly string[] files={"AirLensMF.dll","SystemCamera.exe","AirLens-Control.exe","AirLens-Uninstall.exe","AirLens-Engine.dll","AirLens-Preview.exe","av_libglesv2.dll","libHarfBuzzSharp.dll","libSkiaSharp.dll"};
     static string Versioned(string file){
-        if(file=="AirLensMF.dll")return "AirLensMF-1.0.0.dll";
+        if(file=="AirLensMF.dll")return "AirLensMF-1.0.1.dll";
         return file;
     }
-    static readonly string[] retired={"","-2.1.1","-2.3","-2.4","-3.0","-3.2","-3.3","-3.4.1","-3.5"};
+    static readonly string[] retired={"","-2.1.1","-2.3","-2.4","-3.0","-3.2","-3.3","-3.4.1","-3.5","-1.0.0"};
     static RegistryKey machine=Registry.LocalMachine;
     static int Run(string exe,string args,bool elevate){
         var si=new ProcessStartInfo(exe,args){UseShellExecute=elevate,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};
@@ -42,7 +43,7 @@ class Setup {
             if(String.Equals(path,PathFor(Versioned(file)),StringComparison.OrdinalIgnoreCase))return;
             foreach(string suffix in retired)
                 if(String.Equals(path,PathFor(Path.GetFileNameWithoutExtension(file)+suffix+".dll"),StringComparison.OrdinalIgnoreCase))return;
-            throw new InvalidOperationException("COM 类已占用");
+            throw new InvalidOperationException(L10n("COM 类已占用","COM class already in use"));
         }
     }
     [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,SetLastError=true)]
@@ -66,7 +67,7 @@ class Setup {
     static void RetireFilters(){
         using(var k=machine.OpenSubKey(category)){
             if(k!=null&&!String.Equals(k.GetValue("CLSID") as string,ds,StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("摄像头类已占用");
+                throw new InvalidOperationException(L10n("摄像头类已占用","Camera class already in use"));
         }
         foreach(var key in new[]{category,classes+ds+@"\InprocServer32",classes+ds})machine.DeleteSubKey(key,false);
         foreach(var suffix in retired){
@@ -97,7 +98,7 @@ class Setup {
         if(File.Exists(shortcut)&&!String.Equals(link.TargetPath as string,exe,StringComparison.OrdinalIgnoreCase))return;
         if(remove){if(File.Exists(shortcut))File.Delete(shortcut);return;}
         link.TargetPath=exe;link.WorkingDirectory=folder;link.IconLocation=exe+",0";
-        link.Description="AirLens 无线摄像头控制中心";link.Save();
+        link.Description=L10n("AirLens 无线摄像头控制中心","AirLens Wireless Camera Control Center");link.Save();
     }
     static void Register(string id,string file){
         using(var k=machine.CreateSubKey(classes+id+@"\InprocServer32")){
@@ -139,7 +140,7 @@ class Setup {
                         Guid parsed;
                         if(!String.IsNullOrEmpty(pin)){
                             if(!Guid.TryParseExact(device,"D",out parsed)||!System.Text.RegularExpressions.Regex.IsMatch(pin,@"\A[0-9a-f]{64}\z"))
-                                throw new InvalidDataException("旧版绑定数据异常，已停止迁移。");
+                                throw new InvalidDataException(L10n("旧版绑定数据异常，已停止迁移。","Invalid legacy pairing data. Migration stopped."));
                             binding=parsed.ToString("D")+"|"+pin;
                         }
                     }
@@ -147,7 +148,7 @@ class Setup {
                 }
             }
             if(Run(PathFor("SystemCamera.exe"),"provision",false)!=0)
-                throw new InvalidOperationException("无法配置电脑身份。");
+                throw new InvalidOperationException(L10n("无法配置电脑身份。","Could not configure this computer’s identity."));
             Register(mf,"AirLensMF.dll");
             RetireFilters();
             DeleteOld(PathFor("AirLens-Setup.exe"));
@@ -160,7 +161,7 @@ class Setup {
     static void RegisterUninstall(){
         using(var key=machine.CreateSubKey(arp)){
             key.SetValue("DisplayName","AirLens");
-            key.SetValue("DisplayVersion","1.0.0");
+            key.SetValue("DisplayVersion","1.0.1");
             key.SetValue("Publisher","AirLens");
             key.SetValue("InstallLocation",folder);
             key.SetValue("DisplayIcon",PathFor("AirLens-Control.exe")+",0");
@@ -232,6 +233,7 @@ class Setup {
         if(registered&&Run(helper,"remove",false)!=0)return 11;
         try{
             int rc=Run(Assembly.GetExecutingAssembly().Location,"remove-files",true);
+            if(rc==0||rc==3010)AirLens.UiLanguage.Clear();
             if(rc!=0&&rc!=3010&&registered&&File.Exists(helper))Run(helper,"start",false);
             return rc;
         }catch(System.ComponentModel.Win32Exception){
@@ -244,10 +246,10 @@ class Setup {
         Check(mf,"AirLensMF.dll");Check(ds,"AirLensDS.dll");
         if(args.Length==0){
 #if UNINSTALLER
-            if(MessageBox.Show("卸载 AirLens 无线摄像头、控制中心并清除本机绑定？\n请先关闭正在使用摄像头的应用。","卸载 AirLens",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return 1;
+            if(MessageBox.Show(L10n("卸载 AirLens 无线摄像头、控制中心并清除本机绑定？\n请先关闭正在使用摄像头的应用。","Uninstall AirLens, Control Center and the local pairing?\nClose apps using the camera first."),L10n("卸载 AirLens","Uninstall AirLens"),MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return 1;
             args=new[]{"remove"};
 #else
-            if(MessageBox.Show("安装 AirLens 1.0.0 无线摄像头和控制中心？首次使用时，请在手机上确认。","AirLens",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
+            if(MessageBox.Show(L10n("安装 AirLens 1.0.1 无线摄像头和控制中心？首次使用时，请在手机上确认。","Install AirLens 1.0.1 and Control Center? Approve the first connection on your phone."),"AirLens",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
             args=new[]{"install"};
 #endif
         }
@@ -277,9 +279,9 @@ class Setup {
             int code=Execute(args);
             if(args.Length==0&&code!=1){
 #if UNINSTALLER
-                MessageBox.Show(code==0?"AirLens 已卸载。":code==3010?"AirLens 已卸载。Windows 将在下次重启时清理被占用的文件。":"卸载未完成，错误码 "+code,"AirLens");
+                MessageBox.Show(code==0?L10n("AirLens 已卸载。","AirLens has been uninstalled."):code==3010?L10n("AirLens 已卸载。Windows 将在下次重启时清理被占用的文件。","AirLens has been uninstalled. Windows will remove locked files on the next restart."):L10n("卸载未完成，错误码 ","Uninstall incomplete. Error ")+code,"AirLens");
 #else
-                MessageBox.Show(code==0?"已安装。打开手机 AirLens，在电脑应用中选择 AirLens 摄像头，首次连接请在手机上点「允许并记住」。":"安装未完成，错误码 "+code,"AirLens");
+                MessageBox.Show(code==0?L10n("已安装。打开手机 AirLens，在电脑应用中选择 AirLens 摄像头，首次连接请在手机上点「允许并记住」。","AirLens is installed. Open the phone app and choose AirLens on your PC. Tap Allow and remember on your phone."):L10n("安装未完成，错误码 ","Installation incomplete. Error ")+code,"AirLens");
 #endif
             }
             return code;

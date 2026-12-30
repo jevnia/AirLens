@@ -22,7 +22,19 @@ static volatile LONG median10,p9510,below10,n10,statsVersion;
 static void resetStats(){InterlockedIncrement(&statsVersion);n10=0;}
 static volatile LONG online,rate,latency,measured,hardware,exposure,front,command,focusOK;
 static const wchar_t* profiles[]={L"fast",L"balanced",L"quality"};
-static const wchar_t* modesUI[]={L"极速",L"均衡",L"画质优先"};
+static bool useChinese(){
+    wchar_t language[16]={};DWORD size=sizeof(language);
+    if(!RegGetValueW(HKEY_CURRENT_USER,L"Software\\AirLens",L"Language",RRF_RT_REG_SZ,nullptr,language,&size)){
+        if(!wcscmp(language,L"en"))return false;
+        if(!wcscmp(language,L"zh-CN"))return true;
+    }
+    return PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_CHINESE;
+}
+static const bool chinese=useChinese();
+static const wchar_t* L10n(const wchar_t* zh,const wchar_t* en){
+    return chinese?zh:en;
+}
+static const wchar_t* modesUI[]={L10n(L"极速",L"Fast"),L10n(L"均衡",L"Balanced"),L10n(L"画质优先",L"Quality")};
 static const UINT UPDATE=WM_APP+1,ENDED=WM_APP+2;
 static int samples=0;
 static bool hidden=false;

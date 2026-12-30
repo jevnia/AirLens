@@ -15,14 +15,20 @@ Use your Android phone as a wireless webcam on Windows 11. Open AirLens on the p
 
 The driver handles discovery, authentication, and reconnection. You can close Control Center and start the camera directly from other apps. No USB cable, Docker container, or separate discovery service is required. AirLens streams video only and supports one independent stream at a time.
 
+## Language
+
+The Android app and Windows Control Center follow the system language by default. Chinese systems use Simplified Chinese. Other systems use English. Choose **English** or **简体中文** from the top bar on either device to override its setting. Select **System default** on Android or **System** on Windows to reset it.
+
+The Windows installer, uninstaller, and standalone preview use the Windows preference at launch. Changing the interface language does not require pairing again.
+
 ## Pairing and switching phones
 
 One Windows camera is bound to one phone. Listing cameras alone does not initiate pairing. An app that starts a preview when you select the camera will request frames and trigger pairing.
 
-- **Multiple phones nearby** — On the intended phone, open **Authorized devices → Select this phone** (授权设备 → 选择此手机), then start video within 60 seconds.
-- **Expired prompt** — The prompt closes after about 44 seconds. Stop the stream, select the phone again, and retry. After a rejection or revocation, allow a new request under **授权设备 → 已拒绝 / 撤销** before retrying.
+- **Multiple phones nearby** — On the intended phone, open **Devices → Use this phone** (授权设备 → 选择此手机), then start video within 60 seconds.
+- **Expired prompt** — The prompt closes after about 44 seconds. Stop the stream, select the phone again, and retry. After a rejection or revocation, allow a new request under **Devices → Blocked** before retrying.
 - **Phone offline** — The driver looks for the bound device even if its IP changes. It will not switch to another phone automatically.
-- **Replace the phone** — Stop video, open **Device management → Unbind** (设备管理 → 解除绑定) in Control Center, or run `SystemCamera.exe forget` from the installation directory. If the old phone is offline, revoke the PC on that phone separately.
+- **Replace the phone** — Stop video, open **Devices → Unbind** (设备管理 → 解除绑定) in Control Center, or run `SystemCamera.exe forget` from the installation directory. If the old phone is offline, revoke the PC on that phone separately.
 - **No camera in an app** — Check the Windows camera privacy settings, including desktop app access. Some apps filter out virtual cameras. Stop any exclusive preview before trying a second app.
 
 ## Screen-off streaming

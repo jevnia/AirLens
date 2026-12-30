@@ -173,7 +173,7 @@ final class Server {
         boolean profileAvailable(){return shortSide()==1080&&fps==30;}
         boolean fast(){return profileAvailable()&&!fallback;}
         final ArrayBlockingQueue<Frame> queue=new ArrayBlockingQueue<>(2);
-        volatile String capture="",encoder="",rate="连接中…";
+        volatile String capture="",encoder="",rate="—";
         volatile int total,dropped;
         volatile long progress=SystemClock.elapsedRealtime();
         boolean waitKey=true;

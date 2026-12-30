@@ -48,7 +48,7 @@ static void label(HDC dc,RECT r,LPCWSTR str,HFONT f,COLORREF color,UINT align=DT
     DrawTextW(dc,str,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|align);SelectObject(dc,old);
 }
 static const COLORREF bg=RGB(17,21,27),fg=RGB(237,241,245),dim=RGB(163,180,194),mint=RGB(108,230,198);
-static const wchar_t* messages[]={L"正在连接手机…",L"已连接",L"等待手机打开 AirLens…",L"摄像头正在使用中",L"显卡初始化失败",L"已暂停 · 相机已释放"};
+static const wchar_t* messages[]={L10n(L"正在连接手机…",L"Connecting…"),L10n(L"已连接",L"Connected"),L10n(L"等待手机打开 AirLens…",L"Open AirLens on your phone…"),L10n(L"摄像头正在使用中",L"Camera in use"),L10n(L"显卡初始化失败",L"GPU initialization failed"),L10n(L"已暂停 · 相机已释放",L"Paused · Camera released")};
 static void chrome(HWND h,HDC dc,RECT r){
     int w=r.right,b=r.bottom;
     fill(dc,r,RGB(5,8,11));
@@ -57,20 +57,20 @@ static void chrome(HWND h,HDC dc,RECT r){
         fill(dc,{0,0,w,t},bg);fill(dc,{0,a,w,b},bg);
         label(dc,{px(16),0,px(95),t},L"AirLens",brand,fg,DT_LEFT);
         fill(dc,{px(99),px(19),px(106),px(26)},online==1?mint:dim,8);
-        label(dc,{px(114),0,px(330),t},online==1?(front?L"前置镜头":L"后置镜头"):messages[online],normal,online==1?mint:dim,DT_LEFT);
+        label(dc,{px(114),0,px(330),t},online==1?(front?L10n(L"前置镜头",L"Front camera"):L10n(L"后置镜头",L"Rear camera")):messages[online],normal,online==1?mint:dim,DT_LEFT);
         if(online==1&&detail){
             LONG n=n10;
             wchar_t stats[160]={};
-            if(n)swprintf(stats,160,L"%ld 帧    中位 %ld ms    P95 %ld ms    <100 ms  %.1f%%",n,median10,p9510,100.*below10/n);
-            else wcscpy(stats,L"等待 Windows 呈现统计…");
+            if(n)swprintf(stats,160,L10n(L"%ld 帧    中位 %ld ms    P95 %ld ms    <100 ms  %.1f%%",L"%ld frames    Median %ld ms    P95 %ld ms    <100 ms  %.1f%%"),n,median10,p9510,100.*below10/n);
+            else wcscpy(stats,L10n(L"等待 Windows 呈现统计…",L"Waiting for Windows presentation data…"));
             label(dc,{px(215),0,w-px(130),t},stats,normal,fg,DT_RIGHT);
         }else if(online==1){
             wchar_t s[128]={};
-            swprintf(s,128,L"1080p    %ls    %.1f fps",hardware?L"GPU":L"CPU",rate/10.);
+            swprintf(s,128,L"1440×1080    %ls    %.1f fps",hardware?L"GPU":L"CPU",rate/10.);
             label(dc,{w-px(431),0,w-px(248),t},s,normal,dim,DT_RIGHT);
             if(latency>0&&latency<5000)
-                swprintf(s,128,L"%ls %ld ms",measured?L"呈现":L"提交",latency);
-            else wcscpy(s,L"计时中");
+                swprintf(s,128,L"%ls %ld ms",measured?L10n(L"呈现",L"Shown"):L10n(L"提交",L"Submit"),latency);
+            else wcscpy(s,L10n(L"计时中",L"Measuring"));
             label(dc,{w-px(240),0,w-px(135),t},s,medium,fg);
         }
         auto button=[&](int id,RECT rect,const wchar_t* text,bool primary=false){
@@ -82,19 +82,19 @@ static void chrome(HWND h,HDC dc,RECT r){
         wchar_t mode[32];swprintf(mode,32,L"%ls   ▾",modesUI[profile]);
         button(QUALITY,{w-px(119),px(7),w-px(14),px(38)},mode,true);
         auto section=[&](int x,int len)->RECT{return {x,a+px(12),x+px(len),a+px(46)};};
-        button(LENS,section(px(14),80),front?L"切至后置":L"切至前置");
-        button(FOCUS,section(px(102),65),focusOK?L"已请求":L"对焦");
+        button(LENS,section(px(14),80),front?L10n(L"切至后置",L"Use rear"):L10n(L"切至前置",L"Use front"));
+        button(FOCUS,section(px(102),65),focusOK?L10n(L"已请求",L"Sent"):L10n(L"对焦",L"Focus"));
         auto stepper=[&](int left,int minus,int plus,LPCWSTR text){
             fill(dc,section(left,151),RGB(25,32,41),12);
             button(minus,section(left,32),L"−");
             label(dc,section(left+px(32),87),text,normal,fg);
             button(plus,section(left+px(119),32),L"＋");
         };
-        label(dc,section(px(184),151),L"4∶3 原比例",normal,mint);
-        wchar_t value[48];swprintf(value,48,L"曝光 %+ld",exposure);
+        label(dc,section(px(184),151),L10n(L"4∶3 原比例",L"Native 4∶3"),normal,mint);
+        wchar_t value[48];swprintf(value,48,L10n(L"曝光 %+ld",L"EV %+ld"),exposure);
         stepper(px(347),DARKER,LIGHTER,value);
-        button(PAUSE,section(w-px(156),67),paused?L"继续":L"暂停");
-        button(FULL,section(w-px(81),67),L"全屏");
+        button(PAUSE,section(w-px(156),67),paused?L10n(L"继续",L"Resume"):L10n(L"暂停",L"Pause"));
+        button(FULL,section(w-px(81),67),L10n(L"全屏",L"Full"));
     }
     if(online!=1)label(dc,r,messages[online],brand,dim);
 }
@@ -232,7 +232,7 @@ static bool makeWindow(){
     if(w<px(760))w=px(760);if(w>px(1000))w=px(1000);
     int height=(w-GetSystemMetrics(SM_CXSIZEFRAME)*2)*previewMode().h/previewMode().w+px(103)+GetSystemMetrics(SM_CYCAPTION)+2*GetSystemMetrics(SM_CYSIZEFRAME);
     if(height>work.bottom-work.top-px(30))height=work.bottom-work.top-px(30);
-    window=CreateWindowW(L"AirLensPreview",L"AirLens  ·  低延迟预览",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+    window=CreateWindowW(L"AirLensPreview",L10n(L"AirLens  ·  低延迟预览",L"AirLens  ·  Low-latency preview"),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
         work.right-w-px(18),work.bottom-height-px(16),w,height,nullptr,nullptr,wc.hInstance,nullptr);
     if(!window)return false;
     BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof(dark));

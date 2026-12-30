@@ -26,13 +26,13 @@ foreach($file in $nativeFiles){
     Copy-Item -LiteralPath "build/control-aot/$file" -Destination "build/$file" -Force
 }
 $csc="$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /nologo /reference:Microsoft.CSharp.dll /codepage:65001 /platform:x64 /target:winexe /define:UNINSTALLER /win32icon:windows\ControlCenter\AirLens.ico /out:build\AirLens-Uninstall.exe windows\Setup.cs
+& $csc /nologo /reference:Microsoft.CSharp.dll /codepage:65001 /platform:x64 /target:winexe /define:UNINSTALLER /win32icon:windows\ControlCenter\AirLens.ico /out:build\AirLens-Uninstall.exe windows\Setup.cs windows\ControlCenter\UiLanguage.cs
 if($LASTEXITCODE){throw 'Failed to build uninstaller'}
 $files=@('AirLens-Uninstall.exe','AirLensMF.dll','SystemCamera.exe','AirLens-Engine.dll','AirLens-Preview.exe')+$nativeFiles
 $resources=foreach($file in $files){
     if($file -eq 'AirLens-Preview.exe'){"/resource:build\preview\$file,$file"}
     else{"/resource:build\$file,$file"}
 }
-& $csc /nologo /reference:Microsoft.CSharp.dll /codepage:65001 /platform:x64 /target:winexe /win32icon:windows\ControlCenter\AirLens.ico @resources /out:build\AirLens-Setup.exe windows\Setup.cs
+& $csc /nologo /reference:Microsoft.CSharp.dll /codepage:65001 /platform:x64 /target:winexe /win32icon:windows\ControlCenter\AirLens.ico @resources /out:build\AirLens-Setup.exe windows\Setup.cs windows\ControlCenter\UiLanguage.cs
 if($LASTEXITCODE){throw 'Failed to build setup'}
 Get-FileHash build\AirLens-Setup.exe | Select-Object -ExpandProperty Hash

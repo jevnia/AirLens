@@ -15,7 +15,7 @@ int check(int index){
     Mode mode=modes[index];
     wchar_t path[MAX_PATH];DWORD bytes=sizeof(path);
     if(RegGetValueW(HKEY_LOCAL_MACHINE,L"SOFTWARE\\Classes\\CLSID\\{BBACC781-9F24-4B2D-85E7-465723D77264}\\InprocServer32",nullptr,RRF_RT_REG_SZ,nullptr,path,&bytes)!=ERROR_SUCCESS)return 19;
-    if(_wcsicmp(path,L"C:\\Program Files\\AirLens\\AirLensMF-1.0.0.dll"))return 20;
+    if(_wcsicmp(path,L"C:\\Program Files\\AirLens\\AirLensMF-1.0.1.dll"))return 20;
     HMODULE dll=LoadLibraryW(path);
     if(!dll){printf("Cannot load camera module: %lu\n",GetLastError());return 1;}
     auto factory=(decltype(&DllGetClassObject))GetProcAddress(dll,"DllGetClassObject");

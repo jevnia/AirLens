@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:AirLens" x:Class="AirLens.Center" Title="AirLens  ·  无线摄像头控制中心"
+        xmlns:local="using:AirLens" x:Class="AirLens.Center"
         Width="1152" Height="764" MinWidth="660" MinHeight="540" WindowStartupLocation="CenterScreen"
         FontFamily="Microsoft YaHei UI" FontSize="14" Background="#101319" Foreground="#EEF3F8">
   <Window.Styles>
@@ -33,39 +33,40 @@
     </Style>
   </Window.Styles>
   <Grid Name="Shell" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="20,12,20,12" RowSpacing="12">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
       <StackPanel Orientation="Horizontal" Spacing="10">
         <Image Name="Logo" Width="42" Height="42"/>
         <TextBlock Text="AirLens" FontSize="24" FontWeight="Bold"/>
-        <TextBlock Name="Subtitle" Text="控制中心" Classes="dim" Margin="3,3,0,0"/>
+        <TextBlock Name="Subtitle"  Classes="dim" Margin="3,3,0,0"/>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9" HorizontalAlignment="Right">
         <Ellipse Name="Dot" Width="8" Height="8" Fill="#96A3B3"/>
-        <TextBlock Name="Device" Text="正在连接…" FontSize="13" Foreground="#ACB9CA"/>
+        <TextBlock Name="Device" TextTrimming="CharacterEllipsis"  FontSize="13" Foreground="#ACB9CA"/>
       </StackPanel>
+      <ComboBox Name="LanguagePicker" Grid.Column="3" Width="128" AutomationProperties.Name="Language / 语言"/>
       <Button Name="PairPanelButton" Grid.Column="2" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <PathIcon Width="15" Height="15" Data="M5 3H19V21H5Z M7 5V19H17V5Z M10 16H14V18H10Z"/>
-          <TextBlock Text="设备管理"/>
+          <TextBlock Name="DevicesLabel"/>
         </StackPanel>
       </Button>
     </Grid>
     <Border Name="PairPanel" Grid.Row="1" Classes="card" IsVisible="False" Padding="13">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <TextBlock Name="BindingHelp" Classes="dim" TextWrapping="Wrap" Text="打开手机 AirLens，在任意应用选择此摄像头并开始取流，首次连接请在手机上确认。"/>
-        <Button Grid.Column="1" Name="Forget" Content="解除绑定"/>
+        <TextBlock Name="BindingHelp" Classes="dim" TextWrapping="Wrap"/>
+        <Button Grid.Column="1" Name="Forget"/>
       </Grid>
     </Border>
     <Grid Name="Body" Grid.Row="2" ColumnDefinitions="*,326" RowDefinitions="*,0" ColumnSpacing="14">
       <Grid Name="Preview" RowDefinitions="Auto,*" RowSpacing="12">
         <Grid Name="Tools" ColumnDefinitions="1.4*,1*,0.72*,Auto" ColumnSpacing="9">
-          <ComboBox Name="Source" AutomationProperties.Name="预览来源"/>
-          <ComboBox Name="SizeBox" Grid.Column="1" AutomationProperties.Name="分辨率"/>
-          <ComboBox Name="Fps" Grid.Column="2" AutomationProperties.Name="帧率"/>
-          <Button Grid.Column="3" Name="Start" Classes="primary" MinWidth="111" VerticalAlignment="Stretch">
+          <ComboBox Name="Source"/>
+          <ComboBox Name="SizeBox" Grid.Column="1"/>
+          <ComboBox Name="Fps" Grid.Column="2"/>
+          <Button Grid.Column="3" Name="Start" Classes="primary" MinWidth="130" VerticalAlignment="Stretch">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Name="PlayIcon" Width="12" Height="12" Data="M2,1 L17,10 L2,19 Z"/>
-              <TextBlock Name="PlayText" Text="开始预览"/>
+              <TextBlock Name="PlayText"/>
             </StackPanel>
           </Button>
         </Grid>
@@ -74,7 +75,7 @@
             <StackPanel Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" Name="Standby">
               <PathIcon Width="44" Height="38" Foreground="#536A85"
                 Data="M2 5H23Q26 5 26 8V11L34 6V26L26 21V24Q26 27 23 27H2Q0 27 0 24V8Q0 5 2 5Z M3 8V24H23V8Z M26 14V18L31 21V11Z"/>
-              <TextBlock Name="Hint" Text="选择来源，开始预览" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="12,0" Foreground="#AFBDCE"/>
+              <TextBlock Name="Hint"  HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="12,0" Foreground="#AFBDCE"/>
             </StackPanel>
             <local:VideoHost Name="Surface" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"/>
           </Grid>
@@ -84,23 +85,23 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="17,10,17,14" Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Name="LensName" Text="镜头控制" FontSize="17" FontWeight="SemiBold"/>
-              <Button Grid.Column="1" Name="Lens" Content="切换镜头" Classes="plain"/>
+              <TextBlock Name="LensName"  FontSize="17" FontWeight="SemiBold"/>
+              <Button Grid.Column="1" Name="Lens"  Classes="plain"/>
             </Grid>
             <Border Background="#303846" Height="1"/>
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="13">
-              <TextBlock Name="AngleLabel" Text="画面方向" Classes="dim"/>
-              <ComboBox Grid.Column="1" Name="Direction" AutomationProperties.Name="画面方向"/>
+              <TextBlock Name="AngleLabel"  Classes="dim"/>
+              <ComboBox Grid.Column="1" Name="Direction"/>
             </Grid>
             <Grid Name="Editors" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="9" ColumnSpacing="20"/>
             <Border Background="#303846" Height="1"/>
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="13">
-              <TextBlock Text="白平衡" Classes="dim"/>
-              <ComboBox Grid.Column="1" Name="White" AutomationProperties.Name="白平衡"/>
-              <TextBlock Grid.Row="1" Text="1080p30 模式" Classes="dim"/>
-              <ComboBox Grid.Row="1" Grid.Column="1" Name="Profile" AutomationProperties.Name="画质模式"/>
+              <TextBlock Name="WhiteLabel" Classes="dim"/>
+              <ComboBox Grid.Column="1" Name="White"/>
+              <TextBlock Grid.Row="1" Name="ModeLabel" Classes="dim"/>
+              <ComboBox Grid.Row="1" Grid.Column="1" Name="Profile"/>
             </Grid>
-            <Button Name="Refresh" HorizontalAlignment="Stretch" Content="刷新参数"/>
+            <Button Name="Refresh" HorizontalAlignment="Stretch"/>
           </StackPanel>
         </ScrollViewer>
       </Border>
@@ -109,19 +110,19 @@
       <Grid RowDefinitions="Auto,Auto" RowSpacing="9">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <Grid ColumnDefinitions="*,1.2*,1.28*,1.15*" ColumnSpacing="10">
-            <StackPanel Spacing="3"><TextBlock Text="帧率" Classes="dim"/><TextBlock Name="Rate" Classes="metric" Text="—"/></StackPanel>
-            <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="视频码率" Classes="dim"/><TextBlock Name="Bitrate" Classes="metric" Text="—"/></StackPanel>
-            <StackPanel Grid.Column="2" Spacing="3"><TextBlock Name="DelayLabel" Text="交帧至呈现" Classes="dim"/><TextBlock Name="Delay" Classes="metric" Foreground="#67E4D4" Text="—"/></StackPanel>
-            <StackPanel Grid.Column="3" Spacing="3"><TextBlock Text="手机丢帧" Classes="dim"/><TextBlock Name="Dropped" Classes="metric" Text="—"/></StackPanel>
+            <StackPanel Spacing="3"><TextBlock Name="FpsLabel" Classes="dim"/><TextBlock Name="Rate" Classes="metric" Text="—"/></StackPanel>
+            <StackPanel Grid.Column="1" Spacing="3"><TextBlock Name="RateLabel" Classes="dim"/><TextBlock Name="Bitrate" Classes="metric" Text="—"/></StackPanel>
+            <StackPanel Grid.Column="2" Spacing="3"><TextBlock Name="DelayLabel"  Classes="dim"/><TextBlock Name="Delay" Classes="metric" Foreground="#67E4D4" Text="—"/></StackPanel>
+            <StackPanel Grid.Column="3" Spacing="3"><TextBlock Name="DroppedLabel" Classes="dim"/><TextBlock Name="Dropped" Classes="metric" Text="—"/></StackPanel>
           </Grid>
           <StackPanel Name="ReportTools" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <Button Name="Reset" Classes="plain" Content="重置统计"/>
-            <Button Name="Export" Content="导出报告"/>
+            <Button Name="Reset" Classes="plain"/>
+            <Button Name="Export"/>
           </StackPanel>
         </Grid>
-        <TextBlock Name="Detail" Grid.Row="1" Classes="dim" TextWrapping="Wrap" Text="开始预览后显示实时数据"/>
+        <TextBlock Name="Detail" Grid.Row="1" Classes="dim" TextWrapping="Wrap"/>
       </Grid>
     </Border>
-    <TextBlock Name="Notice" Grid.Row="4" Classes="dim" Margin="2,0" TextWrapping="Wrap" Text="首次连接请选择 Media Foundation 开始预览，在手机上点「允许并记住」。直连预览独占视频。"/>
+    <TextBlock Name="Notice" Grid.Row="4" Classes="dim" Margin="2,0" TextWrapping="Wrap"/>
   </Grid>
 </Window>
