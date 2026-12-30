@@ -8,7 +8,7 @@ Use your Android phone as a wireless webcam on Windows 11. Open AirLens on the p
 
 ## Quick start
 
-1. Download `AirLens-<version>.zip` from [GitHub Releases](https://github.com/jevnia/AirLens/releases), or download the Windows installer and Android APK separately. The Windows installer is unsigned. Compare the downloaded files with `SHA256SUMS.txt` on the release page.
+1. Download `AirLens-Setup.exe`, `AirLens.apk`, and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/jevnia/AirLens/releases/latest). The Windows installer is unsigned. Compare the downloaded files with `SHA256SUMS.txt` on the release page.
 2. On Windows 11 x64, run `AirLens-Setup.exe`. Installation and upgrades require administrator approval. The installer includes the Media Foundation camera, Control Center, direct preview, and uninstaller.
 3. On Android 8.0 or later, install `AirLens.apk`, allow camera access, and keep AirLens open and unlocked for the first connection.
 4. Select **AirLens** in a compatible Windows app and start video. Windows adds a localized virtual camera suffix. Check the computer name and source IP on the phone, then tap **Allow and remember** (允许并记住).
@@ -72,7 +72,7 @@ Windows pins the phone certificate on first use. Android Keystore holds the serv
 
 ## Uninstall
 
-Stop video and close Control Center. In **Windows Settings → Apps → Installed apps**, find AirLens and select **Uninstall**. You can also run `AirLens-Uninstall.exe` from the install directory or the release ZIP. Keep `SystemCamera.exe` in place until uninstall completes. It manages device registration and removal.
+Stop video and close Control Center. In **Windows Settings → Apps → Installed apps**, find AirLens and select **Uninstall**. You can also run `AirLens-Uninstall.exe` from the install directory. Keep `SystemCamera.exe` in place until uninstall completes. It manages device registration and removal.
 
 Uninstalling removes the Windows camera, app files, shortcuts, local binding, and machine identity. Windows may defer removal of locked files until restart. The phone app remains installed. Revoke the old PC record on the phone and approve the new identity if you reinstall.
 
@@ -108,4 +108,4 @@ Run the Windows package checks after building the installer. With a paired, idle
 
 Push the version commit to `main`, then push a tag such as `v1.0.0` pointing to that commit. Update the Android manifest, Windows resource file, Control Center project and manifest, installer metadata, and driver filename together. Increment Android's `versionCode` for every release.
 
-The [release workflow](.github/workflows/release.yml) checks tag ancestry and versions, tests the source, builds unsigned packages, and signs the APK in the restricted `release` environment. The signing step needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. It verifies the release certificate before uploading. A rerun can finish an incomplete draft and skips an already published release.
+The [release workflow](.github/workflows/release.yml) checks tag ancestry and versions, tests the source, builds unsigned packages, and signs the APK in the restricted `release` environment. The signing step needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. It verifies the release certificate and the embedded uninstaller before publishing only `AirLens-Setup.exe`, `AirLens.apk`, and `SHA256SUMS.txt`. A rerun can finish an incomplete draft and skips an already published release.

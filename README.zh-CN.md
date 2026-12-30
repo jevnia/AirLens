@@ -18,11 +18,11 @@ Windows 安装器、卸载器和独立预览器启动时会读取控制中心保
 
 ## 安装与卸载
 
-从 [GitHub Releases](https://github.com/jevnia/AirLens/releases) 获取最新的 `AirLens-<版本号>.zip`，也可以分别下载 Windows 安装程序和手机 APK。
+从 [GitHub Releases](https://github.com/jevnia/AirLens/releases/latest) 下载 Windows 安装程序 `AirLens-Setup.exe`、手机应用 `AirLens.apk` 和校验文件 `SHA256SUMS.txt`。
 
 - Windows 11 x64 请运行 `AirLens-Setup.exe`。安装器已包含驱动、注册工具、控制中心、直连预览器和卸载程序。Windows 安装包未使用代码签名证书，安装时请先核对来源和发布页上的 SHA-256。
-- 手机安装 `AirLens.apk`。1.0.1 的 Android 内部版本号为 20，支持从使用相同签名的早期测试版覆盖更新。
-- 在 Windows「设置 → 应用 → 已安装的应用」搜索 AirLens 并选「卸载」。也可双击 `C:\Program Files\AirLens\AirLens-Uninstall.exe` 或压缩包内的同名程序。请先停止视频并关闭控制中心。若文件仍被系统占用，卸载程序会提示等待下次重启完成清理。
+- 手机安装 `AirLens.apk`。使用相同签名且版本号更高的 APK 可覆盖安装。
+- 在 Windows「设置 → 应用 → 已安装的应用」搜索 AirLens 并选「卸载」。也可双击 `C:\Program Files\AirLens\AirLens-Uninstall.exe`。请先停止视频并关闭控制中心。若文件仍被系统占用，卸载程序会提示等待下次重启完成清理。
 - 卸载将移除本机摄像头、程序、快捷方式、绑定和电脑身份密钥。重新安装后，手机需要重新确认电脑。手机上的旧记录可在「授权设备」中撤销。Windows 的卸载操作不会卸载手机应用。
 - 请勿直接删除 `SystemCamera.exe`。它负责注册、移除原生虚拟摄像头和按需解除绑定。日常使用无需运行该工具，也无需保持控制中心打开。
 
@@ -96,7 +96,7 @@ Media Foundation 通过 IKsControl 提供相机属性，向当前手机查询范
 ./release.ps1
 ```
 
-首次构建 Android 时会在本地 `state/` 中创建签名材料，请安全备份，避免提交到版本库。自行签名的 APK 无法覆盖使用其他签名的安装版本。发布脚本校验安装器内嵌文件、版本号和 APK 签名，再生成 ZIP。
+首次构建 Android 时会在本地 `state/` 中创建签名材料，请安全备份，避免提交到版本库。自行签名的 APK 无法覆盖使用其他签名的安装版本。发布脚本校验安装器内嵌文件、版本号和 APK 签名，再生成安装程序和 APK 的 SHA-256 校验文件。
 
 ```powershell
 # 无需手机的测试
@@ -112,4 +112,4 @@ Media Foundation 通过 IKsControl 提供相机属性，向当前手机查询范
 
 [Actions 发布流程](.github/workflows/release.yml) 会检查标签与源码是否匹配，运行授权和几何测试，构建两端程序并检查 Windows 组件。只有 `release` 环境中的签名步骤接收三个环境密钥 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD` 和 `ANDROID_KEY_ALIAS`。发布证书指纹不匹配会停止发布。私钥应另行离线备份。
 
-上传前会校验安装器资源、ZIP 内各个文件和 APK 签名。未完成的草稿可通过重新运行对应标签的工作流继续发布。已公开的版本会跳过上传。
+发布页只上传 Windows 安装程序、Android APK 和校验文件。卸载程序随 Windows 安装程序一起安装。未完成的草稿可通过重新运行对应标签的工作流继续发布。已公开的版本会跳过上传。
