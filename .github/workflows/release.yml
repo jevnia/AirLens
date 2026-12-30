@@ -1,0 +1,149 @@
+name: AirLens release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    if: github.ref_type == 'tag' && github.repository == 'jevnia/AirLens'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check tag, ancestry and versions
+        run: |
+          $tag=$env:GITHUB_REF_NAME
+          if($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$'){throw 'Expected vMAJOR.MINOR.PATCH'}
+          git merge-base --is-ancestor HEAD origin/main
+          if($LASTEXITCODE){throw 'Only commits on main may be released'}
+          $phone=([xml](Get-Content -Raw android/AndroidManifest.xml)).manifest.versionName
+          $desktop=([xml](Get-Content -Raw windows/ControlCenter/AirLens-Control.csproj)).Project.PropertyGroup.Version
+          if("v$phone" -cne $tag -or "v$desktop" -cne $tag){throw 'Tag and app versions differ'}
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare Android SDK and Zig
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          if(!(Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar") -or !(Test-Path "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat")){
+            & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platforms;android-35' 'build-tools;35.0.0'
+          }
+          'ziglang==0.13.0 --hash=sha256:b64b2aa936ebbfeecfbb2611df331a5474edebe1246b98c2f56d6ae4d58b71fc' | Set-Content "$env:RUNNER_TEMP/zig.txt" -Encoding ascii
+          python -m pip install --only-binary=:all: --no-deps --require-hashes -r "$env:RUNNER_TEMP/zig.txt" --target "$env:RUNNER_TEMP/compiler"
+          "ZIG_EXE=$env:RUNNER_TEMP\compiler\ziglang\zig.exe" >> $env:GITHUB_ENV
+          "$env:JAVA_HOME_17_X64\bin" >> $env:GITHUB_PATH
+      - name: Test authentication and image geometry
+        run: |
+          ./test-authority.ps1
+          ./test-geometry.ps1
+      - name: Build Android without signing
+        run: ./android.ps1 -Unsigned
+      - name: Build the camera, test programs and Native AOT control center
+        run: |
+          ./build.ps1
+          ./build.ps1 -Engine
+          ./build.ps1 -Preview
+          ./build.ps1 -FormatProbe
+          ./build.ps1 -FirstUse
+          ./build.ps1 -DropProbe
+          ./package.ps1
+          ./ci/test-windows.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          path: |
+            build/aligned.apk
+            build/AirLens-Setup.exe
+            build/AirLens-Uninstall.exe
+            build/AirLensMF.dll
+            build/SystemCamera.exe
+            build/AirLens-Engine.dll
+            build/AirLens-Control.exe
+            build/preview/AirLens-Preview.exe
+            build/av_libglesv2.dll
+            build/libHarfBuzzSharp.dll
+            build/libSkiaSharp.dll
+
+  publish:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check for an existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $tag=$env:GITHUB_REF_NAME
+          $existing=gh release list --limit 1000 --json tagName,isDraft | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object tagName -CEQ $tag
+          if($existing -and !$existing.isDraft){
+            'Published release already exists. No files will be changed.'
+            'skip=true' >> $env:GITHUB_OUTPUT
+          }elseif($existing){
+            'draft=true' >> $env:GITHUB_OUTPUT
+          }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          name: unsigned-${{ github.sha }}
+          path: build
+      - name: Prepare APK signer
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          if(!(Test-Path "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat")){
+            & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'build-tools;35.0.0'
+          }
+      - name: Sign Android and verify certificate
+        if: steps.check.outputs.skip != 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./ci/sign-android.ps1
+      - name: Verify package contents and write checksums
+        if: steps.check.outputs.skip != 'true'
+        run: ./release.ps1
+      - name: Publish verified attachments
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_EXISTS: ${{ steps.check.outputs.draft }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$true
+          $tag=$env:GITHUB_REF_NAME
+          $version=$tag.Substring(1)
+          $head=gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha
+          if($head -ne (git rev-parse HEAD)){throw 'Tag changed during build'}
+          $assets=@("AirLens-$version.zip",'build/AirLens-Setup.exe','build/AirLens-Uninstall.exe','AirLens.apk','build/SHA256SUMS.txt')
+          if($env:DRAFT_EXISTS -ne 'true'){
+            gh release create $tag --draft --verify-tag --title "AirLens $version" --notes-file ci/release-notes.md
+          }
+          if((gh release view $tag --json isDraft --jq .isDraft) -ne 'true'){throw 'Refusing to replace published assets'}
+          gh release upload $tag @assets --clobber
+          gh release edit $tag --draft=false
+          gh release view $tag --json url --jq .url >> $env:GITHUB_STEP_SUMMARY

@@ -1,0 +1,52 @@
+# Editors and local settings
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+*.code-workspace
+.DS_Store
+Thumbs.db
+.env
+.env.*
+local.properties
+
+# Android signing material and local credentials
+/state/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pass
+*.pem
+*.key
+
+# Build tools, caches and generated files
+build/
+bin/
+obj/
+out/
+dist/
+.gradle/
+.zig-cache/
+zig-out/
+__pycache__/
+*.log
+*.pdb
+*.obj
+*.class
+*.dex
+*.res
+*.tmp
+
+# Distributables belong in GitHub Releases
+*.apk
+*.idsig
+*.aab
+*.exe
+*.dll
+*.msi
+*.zip
+*.7z
+*.tar.gz
+SHA256SUMS*

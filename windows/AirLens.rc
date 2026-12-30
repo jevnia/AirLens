@@ -1,0 +1,29 @@
+#ifdef CAMERA_APP
+1 ICON "windows\\ControlCenter\\AirLens.ico"
+#endif
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+#ifdef CAMERA_APP
+FILETYPE 1
+#else
+FILETYPE 2
+#endif
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "AirLens"
+   VALUE "ProductName", "AirLens"
+   VALUE "FileDescription", "AirLens Wireless Camera"
+   VALUE "ProductVersion", "1.0.0"
+   VALUE "FileVersion", "1.0.0.0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0409, 1200
+ END
+END
